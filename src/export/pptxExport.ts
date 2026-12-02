@@ -197,6 +197,7 @@ export async function exportEditablePptx(payload: PptxExportPayload): Promise<vo
   } else if (peakFit && peakFit.peaks.length > 0) {
     pushMetric(lang === 'zh' ? '识别特征峰数' : 'Fitted Peaks', `${peakFit.peaks.length}`);
     pushMetric(lang === 'zh' ? '全谱拟合优度 R²' : 'Global Fit R²', peakFit.r2.toFixed(5));
+    pushMetric(lang === 'zh' ? '残差标准差 σ' : 'Residual σ', peakFit.residualStd.toFixed(2));
     if (peakFit.crystallinityPercent !== undefined) {
       pushMetric(lang === 'zh' ? '估算结晶度' : 'Est. Crystallinity', `${peakFit.crystallinityPercent.toFixed(1)} %`);
     }
@@ -285,8 +286,9 @@ export async function exportEditablePptx(payload: PptxExportPayload): Promise<vo
       { text: '#', options: { bold: true, fill: { color: accentHex }, color: 'FFFFFF' } },
       { text: lang === 'zh' ? '峰位' : 'Center', options: { bold: true, fill: { color: accentHex }, color: 'FFFFFF' } },
       { text: 'FWHM', options: { bold: true, fill: { color: accentHex }, color: 'FFFFFF' } },
+      { text: lang === 'zh' ? '面积%' : 'Area%', options: { bold: true, fill: { color: accentHex }, color: 'FFFFFF' } },
       {
-        text: mode === 'xrd' ? 'D (nm)' : lang === 'zh' ? '面积' : 'Area',
+        text: mode === 'xrd' ? 'D (nm)' : 'R² loc',
         options: { bold: true, fill: { color: accentHex }, color: 'FFFFFF' },
       },
       { text: lang === 'zh' ? '参考归属' : 'Assignment', options: { bold: true, fill: { color: accentHex }, color: 'FFFFFF' } },
@@ -297,8 +299,12 @@ export async function exportEditablePptx(payload: PptxExportPayload): Promise<vo
         { text: `P${p.id}`, options: { color: primaryText, bold: true } },
         { text: p.center.toFixed(2), options: { color: primaryText } },
         { text: p.fwhm.toFixed(2), options: { color: primaryText } },
+        { text: `${p.areaPercent.toFixed(1)}%`, options: { color: primaryText } },
         {
-          text: mode === 'xrd' && p.crystalliteSizeNm ? p.crystalliteSizeNm.toFixed(1) : p.area.toFixed(1),
+          text:
+            mode === 'xrd' && p.crystalliteSizeNm
+              ? p.crystalliteSizeNm.toFixed(1)
+              : p.r2Local.toFixed(3),
           options: { color: primaryText },
         },
         { text: p.annotation || '—', options: { color: mutedText, fontSize: 8.5 } },
@@ -307,12 +313,12 @@ export async function exportEditablePptx(payload: PptxExportPayload): Promise<vo
     slide2.addTable(peakRows as PptxGenJS.TableRow[], {
       x: 8.35,
       y: 0.98,
-      w: 4.55,
-      colW: [0.45, 0.78, 0.72, 0.8, 1.8],
-      fontSize: 9.5,
+      w: 4.65,
+      colW: [0.42, 0.72, 0.65, 0.68, 0.68, 1.5],
+      fontSize: 9.0,
       fontFace: lang === 'zh' ? 'Microsoft YaHei' : 'Arial',
       border: { pt: 0.5, color: isDark ? '334155' : 'CBD5E1' },
-      margin: [4, 5, 4, 5],
+      margin: [4, 4, 4, 4],
     });
   }
 

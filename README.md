@@ -2,16 +2,16 @@
 
 <img src="./docs/assets/cover.jpg" alt="OpenLabPlot Cover Banner" width="100%" />
 
-# 科研画图神器 · 免费网页版 Origin（OpenLabPlot）
+# 科研画图神器 · 免费网页版 Origin v2.0（OpenLabPlot）
 
-**把实验数据拖进浏览器，3 秒出论文级高清矢量图、导师能直接改的 PPT，以及可复现的 Python 代码**  
+**把 Excel 数据 `Ctrl+V` 粘进浏览器，3 秒出论文级矢量图、分峰残差/画中画拼图、导师能直接改的 PPT 与 Python 复现代码**  
 **100% 浏览器本地运行 · 实验数据绝不上传云端 · 永久免费开源**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![SciPy Verified](https://img.shields.io/badge/Math_Kernel-SciPy_Cross--Validated-10b981.svg)](#数值精度校验对齐-python-scipy)
+[![SciPy Verified](https://img.shields.io/badge/Math_Kernel-12%2F12_SciPy_Cross--Validated-10b981.svg)](#数值精度校验对齐-python-scipy)
 [![Local First](https://img.shields.io/badge/Privacy-100%25_Local_No_Upload-6366f1.svg)](#为什么做这个项目)
 
-[🚀 在线免安装体验（点开即用）](https://3566264817a-cyber.github.io/open-lab-plot/) · [📸 真实界面预览](#-实机界面预览) · [🔬 核心功能（全部说人话）](#-能干什么全部说人话) · [📊 SciPy 精度校验报告](#数值精度校验对齐-python-scipy)
+[🚀 在线免安装体验（点开即用）](https://3566264817a-cyber.github.io/open-lab-plot/) · [✨ v2.0 旗舰升级](#-v20-旗舰级核心能力全部说人话) · [📊 SciPy 12 项精度校验](#-数值精度校验对齐-python-scipy) · [🛠️ 本地运行](#-快速开始)
 
 </div>
 
@@ -25,47 +25,60 @@
 - **组会前夜赶 PPT**：导出成死图片贴进 PPT，导师一句“把横轴字体调大、换个颜色”，只能重新回去画图截图；
 - **未发表的一手实验数据**，绝对不敢随便传到第三方云端网站。
 
-**OpenLabPlot（科研画图神器）**就是为了解决这些痛点而生的：**打开网页就能用，所有计算全部在你自己的电脑浏览器里本地完成，零安装、零账号、零 API Key、零数据上传。**
+**OpenLabPlot v2.0（科研画图神器）**就是为了解决这些痛点而生的：**打开网页就能用，所有计算全部在你自己的电脑浏览器里本地完成，零安装、零账号、零 API Key、零数据上传。**
 
 ---
 
-## 🔬 能干什么？（全部说人话）
+## ✨ v2.0 旗舰级核心能力（全部说人话）
 
-| 你平时的实验痛点 | OpenLabPlot 一键帮你搞定 |
+| 科研痛点场景 | OpenLabPlot v2.0 一键帮你搞定 |
 | :--- | :--- |
-| **XRD 晶体衍射**（底线歪斜、峰粘在一起） | **一键拉平底线（AsLS）+ 自动多峰拆分拟合**（高斯 / 洛伦兹 / 混合 Voigt），自动按**谢乐公式**算出晶粒尺寸 `D (nm)`、布拉格晶面间距 `d (Å)` 与估算结晶度 |
-| **拉伸力学曲线**（找弹性段算模量全靠肉眼） | 自动锁定最直的弹性线性段算**杨氏模量 E（带拟合 R²）**、自动画 **0.2% 偏移屈服点**、标出最高抗拉强度 UTS、断裂伸长率与积分韧性（`MJ/m³`） |
-| **DSC 热分析曲线**（找 Tg / Tm 费眼睛） | 一键识别并标出**玻璃化转变温度 Tg**、**冷结晶峰 Tc**、**熔点 Tm** 以及对应吸/放热焓 `ΔH (J/g)`，支持吸热向上/向下切换 |
-| **FTIR 红外光谱**（波数轴要倒着画、官能团背不住） | 自动按论文规范**倒置横轴（4000 → 400 cm⁻¹）**，支持透过率 `%T` 一键转吸光度 `Abs`，自动标出特征峰并用大白话提示常见官能团（如 `C=O 酯基`、`O–H 羟基`、`C–O–C`） |
-| **多组数据对比**（不同温度/配比叠一起看不清） | 支持一次拖入多份 `.csv / .txt / .xy / .tsv / .dat / .jdx` 文件，滑块一键拉成**上下错位瀑布堆叠图** |
-| **组会/答辩交 PPT**（导师要直接改图改数） | 点击 **「一键出导师能改的 PPT」**，直接生成 2 页 16:9 `.pptx`：**第 1 页内嵌 PowerPoint 原生可编辑 XY 散点图和结论表格**（双击直接改数字和字体！），第 2 页附带 600DPI 级分峰精图 |
-| **审稿人/课题组要求代码可复现** | 点击 **「Python 复现代码」**，一键复制与当前画布参数完全一致的 `numpy + scipy + matplotlib` 脚本 |
-| **论文排版换皮肤** | 内置 4 套一键切换模板：**Nature 顶刊风（色盲友好）**、**ACS/RSC 化学材料风（四边框内刻度）**、**中文毕业论文国标风**、**组会深色大屏风** |
+| **Excel / WPS 数据直接画图 & 修改** | 在页面直接按 **`Ctrl+V`** 或点击「粘贴 Excel 数据」即可解析两列/多列实验表（支持表头、单位、Origin 多行表头）；点开右侧 **「表格改数据」工作簿抽屉**，双击任意 X/Y 单元格实时改数重算，还能一键增删行、按 X 排序或复制 TSV 回 Excel |
+| **XRD 分峰粘连、肩峰找不到** | 开启 **「点图手动加峰」** 后直接在画布肩峰处点一下即可补加拟合峰（带 `★` 标识），峰表展示 **面积占比 %** 与 **局部 R²** 并支持点击垃圾桶一键删峰重拟合；自动按谢乐公式算晶粒尺寸 `D (nm)`、晶面间距 `d (Å)` 与估算结晶度 |
+| **审稿人要看残差与局部细节** | 一键开启 **「拟合误差残差图」**（底部对齐 X 轴的 `y - 拟合` 残差子图，显示标准差 `σ` 与 `max|Δ|`）；一键开启 **「画中画局部放大（Inset）」**（自动聚焦最强主峰并智能避让图例，支持在画布上拖选任意放大区间与四角切换） |
+| **论文需要 `(a)(b)(c)(d)` 多图拼板** | 一键在 **「单图对比 / 瀑布堆叠 / 2×1 竖排 / 1×2 横排 / 2×2 论文拼图 (a)-(d)」** 间无缝切换，直接导出高清矢量 SVG 或 600DPI PNG |
+| **曲线精修、结果导出与工程复用** | 每条曲线支持单独微调颜色、线型（实线/虚线/点线）与散点符号（圆点/方块/三角）；支持导出 **拟合曲线与残差 CSV**、**特征峰参数表 CSV**，以及保存/打开完整可还原的 **`.olp.json` 工程文件** |
+| **拉伸力学 & DSC 热分析** | **拉伸曲线**：自动识别弹性段拟合杨氏模量 `E`、0.2% 屈服点、抗拉强度 UTS、断裂伸长率与积分韧性；**DSC 曲线**：一键标出玻璃化转变 `Tg`、冷结晶 `Tc`、熔点 `Tm` 与吸/放热焓 `ΔH` |
+| **FTIR 红外 & 组会 PPT & Python 代码** | 自动倒置波数轴（`4000 → 400 cm⁻¹`）、支持 `%T` 转吸光度 `Abs` 与常见官能团大白话提示；一键生成 **2 页 16:9 原生可编辑 `.pptx`**（PowerPoint 双击直接改图表数据）与完整 **`numpy + scipy + matplotlib` 复现脚本** |
 
 ---
 
 ## 📸 实机界面预览
 
-> 网页打开即内置 5 套真实感实验示例数据（HDPE 复合 XRD、PLA 拉伸、PET DSC、PLA 红外、多温度退火瀑布图），不准备数据也能点一下直接体验。
+> 网页打开即内置 5 套真实感实验示例数据（HDPE/TiO₂ XRD 分峰、PLA/PBAT 拉伸力学、PET DSC 热分析、聚乳酸 FTIR 红外、4 组退火温度多曲线对比），不准备数据也能点一下直接体验全部功能。
 
-![XRD 分峰拟合实机界面](./docs/assets/demo-xrd.png)
+### v2.0 核心升级亮点
+- **Excel `Ctrl+V` 直接粘贴 + 像 Excel 一样改数据抽屉**（双击改单元格实时重算、增删行、复制 TSV 回 Excel）
+- **点图手动加峰 / 删峰 + 底部对齐误差残差图 + 画中画局部放大（Inset Zoom）**
+- **一键 2×1 / 1×2 / 2×2 `(a)(b)(c)(d)` 论文组图拼板**，直接导出高清矢量 SVG / 600DPI PNG
+- **支持 `.olp.json` 项目工程保存与还原 + 拟合曲线/峰表 CSV 导出 + 12/12 Python SciPy 精度全绿校验**
+
+![XRD 分峰拟合 + 残差图 + 画中画局部放大](./docs/assets/demo-xrd.png)
+
+![2x2 论文组合拼图 (a)(b)(c)(d)](./docs/assets/demo-grid-2x2.png)
+
+![Excel 数据表格抽屉](./docs/assets/demo-excel-drawer.png)
 
 ---
 
 ## 📊 数值精度校验（对齐 Python SciPy）
 
-为了杜绝“前端工具算不准”的担忧，仓库内置了自动化交叉验证脚本 [`verification/verify_against_scipy.py`](./verification/verify_against_scipy.py)，将浏览器 TypeScript 数学内核与 Python `scipy 1.18`（`savgol_filter`、`spsolve` AsLS、`curve_fit`、`trapezoid`、`linregress`）逐项对比实测：
+为了杜绝“前端工具算不准”的担忧，仓库内置自动化交叉验证脚本 [`verification/verify_against_scipy.py`](./verification/verify_against_scipy.py)，将浏览器 TypeScript 数学内核与 Python `scipy`（`savgol_filter`、`spsolve` AsLS、`curve_fit`、`trapezoid`、`linregress`）逐项对比实测，**12 项核心校验全部 PASS**：
 
-| 核心算法模块 | 对比基准（Python SciPy） | 实测最大误差 | 结果 |
+| 核心算法模块 | 对比基准（Python SciPy / NumPy） | 实测误差 | 结果 |
 | :--- | :--- | :--- | :---: |
 | Savitzky-Golay 去毛刺平滑（win=11, ord=3） | `scipy.signal.savgol_filter(..., mode='interp')` | `max \|Δ\| = 7.731e-12` | ✅ PASS |
 | AsLS 自动拉平底线（O(N) 五对角直接求解） | `scipy.sparse.linalg.spsolve` | `max \|Δ\| = 4.090e-08` | ✅ PASS |
-| 梯形数值积分（韧性 / 峰面积） | `scipy.integrate.trapezoid` | `rel Δ = 2.879e-15` | ✅ PASS |
+| 梯形数值积分（峰面积） | `scipy.integrate.trapezoid` | `rel Δ = 2.879e-15` | ✅ PASS |
 | 弹性段最小二乘线性回归（杨氏模量） | `scipy.stats.linregress` | `rel Δ = 1.480e-16` | ✅ PASS |
-| 多峰非线性最小二乘拟合（峰位 & 半高宽） | `scipy.optimize.curve_fit` | `\|Δ 2θ\| = 0.00000°` | ✅ PASS |
+| 多峰 LM 非线性拟合（峰位 #1 / FWHM #1 / 峰位 #2） | `scipy.optimize.curve_fit` | `\|Δ 2θ\| = 0.00000°` / `\|Δ FWHM\| = 0.00000°` | ✅ PASS |
 | 拉伸断裂韧性计算（MJ/m³） | `scipy.integrate.trapezoid(sigma, eps/100)` | `rel Δ = 1.811e-16` | ✅ PASS |
+| v2 残差恒等式与标准差 `σ` | `yRaw - fittedCurve` & `np.std` | `id=0.00e+00, Δσ=0.0000` | ✅ PASS |
+| v2 手动肩峰反卷积拟合 | `scipy.optimize.curve_fit` | `\|Δc\|=0.00000°, \|Δw\|=0.00000°` | ✅ PASS |
+| v2 单峰局部拟合优度 `r2Local` | NumPy 局部窗口 `1 - SS_res/SS_tot` | `\|Δ R²_loc\| = 0.000e+00` | ✅ PASS |
+| v2 峰面积与面积占比总和校验 | `scipy.integrate.trapezoid` & `Σ% == 100` | `rel=2.05e-16, Σ%Δ=0.00e+00` | ✅ PASS |
 
-> ⚠️ **学术严谨声明**：本工具内置的 XRD 常见相与 FTIR 官能团提示仅作快速辅助参考，发表论文时请结合标准卡片库（如 PDF/COD/NIST）复核；v1.0 专注于开放文本及 JCAMP-DX 格式（`.csv / .txt / .xy / .tsv / .dat / .jdx`），不逆向仪器厂商加密私有二进制格式。
+> ⚠️ **学术严谨声明**：本工具内置的 XRD 常见相与 FTIR 官能团提示仅作快速辅助参考，发表论文时请结合标准卡片库（如 PDF/COD/NIST）复核；OpenLabPlot 专注于开放文本与 JCAMP-DX 格式（`.csv / .txt / .xy / .tsv / .dat / .jdx`）及本地 `.olp.json` 工程文件，不逆向仪器厂商加密私有二进制格式。
 
 ---
 
@@ -85,10 +98,10 @@ npm run dev
 ### 方式二：运行全套测试与 SciPy 精度自检
 
 ```bash
-# TypeScript 类型检查 + Vitest 单元测试
-npm run typecheck && npm test
+# TypeScript 类型检查 + 28 条 Vitest 单元测试 + 生产构建
+npm run typecheck && npm test && npm run build:ci
 
-# 与本地 Python SciPy 做 8 项数值精度交叉校验
+# 与本地 Python SciPy 做 12 项数值精度交叉校验
 python verification/verify_against_scipy.py
 ```
 
@@ -96,9 +109,9 @@ python verification/verify_against_scipy.py
 
 ## 🛠️ 技术栈
 
-- **前端框架**：React 19 + TypeScript + Vite 8 + Tailwind CSS v4
-- **数值内核**：纯 TypeScript 零后端依赖实现（O(N) 五对角 LDLᵀ AsLS 基线、Levenberg-Marquardt 多峰拟合、Savitzky-Golay 边界插值平滑）
-- **矢量出图与办公导出**：原生高精度 SVG 渲染引擎 + 600DPI Canvas 导出 + `PptxGenJS` 原生可编辑 OOXML `.pptx` 导出
+- **前端框架**：React 19 + TypeScript + Vite + Tailwind CSS v4
+- **数值内核**：纯 TypeScript 零后端依赖实现（O(N) 五对角 LDLᵀ AsLS 基线、Levenberg-Marquardt 多峰与手动肩峰拟合、Savitzky-Golay 边界插值平滑）
+- **矢量出图与办公导出**：原生高精度 SVG 渲染引擎（含残差子图、画中画 Inset、多子图拼板）+ 600DPI Canvas PNG 导出 + `PptxGenJS` 原生可编辑 OOXML `.pptx` 导出 + CSV / `.olp.json` 工程持久化
 - **自动部署**：内置 GitHub Actions Workflow，推送 `main` 分支自动构建并发布到 GitHub Pages
 
 ---

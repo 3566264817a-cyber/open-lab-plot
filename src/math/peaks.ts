@@ -1,4 +1,4 @@
-import { DetectedPeak, ExperimentMode, PeakFitResult, PeakShape } from '../types';
+import { DetectedPeak, PeakFitOptions, PeakFitResult, PeakShape } from '../types';
 import { solveLinearSystem, trapezoidArea } from './signal';
 import { matchFtirGroup, matchXrdReference } from '../data/referencePeaks';
 
@@ -16,7 +16,7 @@ export function evaluateSinglePeak(
   const w = Math.max(1e-6, fwhm);
   const dx = x - center;
   const halfW = w * 0.5;
-  const g = Math.exp(-4 * LN2 * (dx * dx) / (w * w));
+  const g = Math.exp((-4 * LN2 * (dx * dx)) / (w * w));
   if (shape === 'gaussian') return amp * g;
   const l = 1 / (1 + (dx / halfW) * (dx / halfW));
   if (shape === 'lorentzian') return amp * l;
@@ -40,6 +40,7 @@ export interface RawPeakCandidate {
   y: number;
   prominence: number;
   fwhm: number;
+  isManual?: boolean;
 }
 
 /**
@@ -127,7 +128,7 @@ export function findPeaks(
 
     const dxAvg = Math.abs(x[n - 1] - x[0]) / Math.max(1, n - 1);
     const fwhm = Math.max(dxAvg * 1.5, Math.abs(rightX - leftX));
-    scored.push({ index: idx, x: x[idx], y: peakY, prominence, fwhm });
+    scored.push({ index: idx, x: x[idx], y: peakY, prominence, fwhm, isManual: false });
   }
 
   // Step 3: Greedy non-maximum suppression by prominence (matches scipy distance selection)
@@ -143,54 +144,239 @@ export function findPeaks(
   return kept;
 }
 
+function findNearestIndex(x: number[], target: number): number {
+  let nearestIdx = 0;
+  let minDx = Infinity;
+  for (let i = 0; i < x.length; i++) {
+    const d = Math.abs(x[i] - target);
+    if (d < minDx) {
+      minDx = d;
+      nearestIdx = i;
+    }
+  }
+  return nearestIdx;
+}
+
+function computeResidualStats(yRaw: number[], fittedCurve: number[]): {
+  residuals: number[];
+  r2: number;
+  rmse: number;
+  residualStd: number;
+  maxAbsResidual: number;
+} {
+  const n = yRaw.length;
+  if (n === 0) {
+    return { residuals: [], r2: 0, rmse: 0, residualStd: 0, maxAbsResidual: 0 };
+  }
+  const residuals = new Array<number>(n);
+  let meanY = 0;
+  let meanRes = 0;
+  let maxAbsResidual = 0;
+  for (let i = 0; i < n; i++) {
+    meanY += yRaw[i];
+    const r = yRaw[i] - fittedCurve[i];
+    residuals[i] = r;
+    meanRes += r;
+    const absR = Math.abs(r);
+    if (absR > maxAbsResidual) maxAbsResidual = absR;
+  }
+  meanY /= n;
+  meanRes /= n;
+
+  let ssTot = 0;
+  let ssRes = 0;
+  let varRes = 0;
+  for (let i = 0; i < n; i++) {
+    ssTot += (yRaw[i] - meanY) ** 2;
+    ssRes += residuals[i] * residuals[i];
+    const dr = residuals[i] - meanRes;
+    varRes += dr * dr;
+  }
+  const r2 = ssTot < 1e-15 ? 1 : Math.max(0, 1 - ssRes / ssTot);
+  const rmse = Math.sqrt(ssRes / n);
+  const residualStd = Math.sqrt(varRes / n);
+  return { residuals, r2, rmse, residualStd, maxAbsResidual };
+}
+
+/**
+ * Compute local R^2 for a peak within [center - 2*fwhm, center + 2*fwhm]
+ * (guaranteed at least 5 samples around the peak center).
+ */
+function computeLocalR2(
+  x: number[],
+  yRaw: number[],
+  fittedCurve: number[],
+  center: number,
+  fwhm: number
+): number {
+  const n = x.length;
+  if (n === 0) return 0;
+  const halfWin = Math.max(fwhm * 2.0, 1e-6);
+  const indices: number[] = [];
+  for (let i = 0; i < n; i++) {
+    if (Math.abs(x[i] - center) <= halfWin) {
+      indices.push(i);
+    }
+  }
+  if (indices.length < 5) {
+    const centerIdx = findNearestIndex(x, center);
+    const start = Math.max(0, centerIdx - 2);
+    const end = Math.min(n - 1, start + 4);
+    indices.length = 0;
+    for (let i = start; i <= end; i++) indices.push(i);
+  }
+
+  let meanLocal = 0;
+  for (const idx of indices) meanLocal += yRaw[idx];
+  meanLocal /= indices.length;
+
+  let ssTot = 0;
+  let ssRes = 0;
+  for (const idx of indices) {
+    const dy = yRaw[idx] - meanLocal;
+    const dr = yRaw[idx] - fittedCurve[idx];
+    ssTot += dy * dy;
+    ssRes += dr * dr;
+  }
+  if (ssTot < 1e-15) return 1;
+  return Math.max(0, 1 - ssRes / ssTot);
+}
+
 /**
  * Multi-peak Levenberg-Marquardt nonlinear least squares deconvolution.
  * Fits baseline-subtracted signal `ySignal = y - baseline` with sum of Gaussian, Lorentzian, or Pseudo-Voigt peaks.
+ * Supports:
+ * - Automatic prominence-based peak seeding (`findPeaks`)
+ * - User-supplied `manualPeakCenters` (clicking canvas to add shoulder peaks or full manual seeding with `manualOnly`)
+ * - User-deleted `excludedPeakCenters` to suppress unwanted auto-detected peaks
+ * - Exact `residuals` (`yRaw - fittedCurve`), `residualStd`, `maxAbsResidual`, per-peak `r2Local` & `areaPercent`.
  */
 export function fitMultiPeaks(
   x: number[],
   yRaw: number[],
   baseline: number[],
-  options: {
-    shape: PeakShape;
-    sensitivity: number; // 0.02..0.25 (lower = more sensitive)
-    maxPeaks: number;
-    mode: ExperimentMode;
-    wavelengthNm?: number;
-    scherrerK?: number;
-    lang?: 'zh' | 'en';
-  }
+  options: PeakFitOptions
 ): PeakFitResult {
   const n = x.length;
-  const ySignal = yRaw.map((v, i) => v - baseline[i]);
-
-  const candidates = findPeaks(x, ySignal, {
-    minProminenceRatio: options.sensitivity,
-    maxPeaks: options.maxPeaks,
-  });
-
-  if (candidates.length === 0) {
+  if (n < 3) {
+    const baseCopy = [...baseline];
+    const stats = computeResidualStats(yRaw, baseCopy);
     return {
       peaks: [],
-      fittedCurve: [...baseline],
+      fittedCurve: baseCopy,
+      residuals: stats.residuals,
       componentCurves: [],
-      baselineCurve: [...baseline],
-      r2: 0,
-      rmse: 0,
+      baselineCurve: baseCopy,
+      r2: stats.r2,
+      rmse: stats.rmse,
+      residualStd: stats.residualStd,
+      maxAbsResidual: stats.maxAbsResidual,
+    };
+  }
+
+  const ySignal = yRaw.map((v, i) => v - baseline[i]);
+  const xMin = Math.min(x[0], x[n - 1]);
+  const xMax = Math.max(x[0], x[n - 1]);
+  const xSpan = Math.max(1e-6, xMax - xMin);
+  const dxAvg = xSpan / Math.max(1, n - 1);
+
+  let maxSignal = 1e-6;
+  for (const v of ySignal) if (v > maxSignal) maxSignal = v;
+
+  // Step 1: Collect automatic candidates unless manualOnly is set
+  let autoCandidates: RawPeakCandidate[] = options.manualOnly
+    ? []
+    : findPeaks(x, ySignal, {
+        minProminenceRatio: options.sensitivity,
+        maxPeaks: options.maxPeaks,
+      });
+
+  // Step 2: Filter out user-excluded auto peaks
+  const excluded = (options.excludedPeakCenters ?? []).filter((c) => Number.isFinite(c));
+  if (excluded.length > 0 && autoCandidates.length > 0) {
+    autoCandidates = autoCandidates.filter((cand) => {
+      const tol = Math.max(dxAvg * 4, cand.fwhm * 0.65);
+      return !excluded.some((ex) => Math.abs(cand.x - ex) <= tol);
+    });
+  }
+
+  // Compute typical FWHM from auto candidates for smart manual shoulder peak initialization
+  const autoFwhms = autoCandidates.map((c) => c.fwhm).sort((a, b) => a - b);
+  const medianAutoFwhm =
+    autoFwhms.length > 0
+      ? autoFwhms[Math.floor(autoFwhms.length / 2)]
+      : Math.max(dxAvg * 4, xSpan * 0.025);
+
+  // Step 3: Merge user-supplied manualPeakCenters
+  const candidates: RawPeakCandidate[] = [...autoCandidates];
+  const validManualCenters = (options.manualPeakCenters ?? [])
+    .filter((c) => Number.isFinite(c))
+    .map((c) => Math.min(xMax, Math.max(xMin, c)));
+
+  const duplicateTol = Math.max(dxAvg * 2.0, xSpan * 0.002);
+  for (const mc of validManualCenters) {
+    // Skip near-identical duplicate manual seeds
+    const existingManualIdx = candidates.findIndex(
+      (c) => c.isManual && Math.abs(c.x - mc) <= duplicateTol
+    );
+    if (existingManualIdx >= 0) continue;
+
+    // If manual seed lands virtually on top of an auto peak, promote that seed to manual
+    const existingAutoIdx = candidates.findIndex(
+      (c) => !c.isManual && Math.abs(c.x - mc) <= duplicateTol
+    );
+    const nearestIdx = findNearestIndex(x, mc);
+    const localSig = ySignal[nearestIdx];
+
+    if (existingAutoIdx >= 0) {
+      candidates[existingAutoIdx] = {
+        ...candidates[existingAutoIdx],
+        x: mc,
+        index: nearestIdx,
+        isManual: true,
+      };
+    } else {
+      const hasCloseNeighbor = candidates.some((c) => Math.abs(c.x - mc) < medianAutoFwhm * 2.5);
+      const initAmp = Math.max(
+        maxSignal * 0.05,
+        localSig * (hasCloseNeighbor ? 0.62 : 0.92)
+      );
+      candidates.push({
+        index: nearestIdx,
+        x: mc,
+        y: initAmp,
+        prominence: initAmp,
+        fwhm: Math.min(xSpan * 0.2, Math.max(dxAvg * 2, medianAutoFwhm * 0.85)),
+        isManual: true,
+      });
+    }
+  }
+
+  candidates.sort((a, b) => a.x - b.x);
+
+  if (candidates.length === 0) {
+    const baseCopy = [...baseline];
+    const stats = computeResidualStats(yRaw, baseCopy);
+    return {
+      peaks: [],
+      fittedCurve: baseCopy,
+      residuals: stats.residuals,
+      componentCurves: [],
+      baselineCurve: baseCopy,
+      r2: stats.r2,
+      rmse: stats.rmse,
+      residualStd: stats.residualStd,
+      maxAbsResidual: stats.maxAbsResidual,
     };
   }
 
   const K = candidates.length;
   const paramsPerPeak = options.shape === 'pseudo_voigt' ? 4 : 3;
   const totalParams = K * paramsPerPeak;
-  const xSpan = Math.max(1e-6, Math.abs(x[n - 1] - x[0]));
-  const dxAvg = xSpan / Math.max(1, n - 1);
 
   // Pack initial parameters: [amp, center, fwhm, (eta)]
   let params = new Array<number>(totalParams);
   const initCenters = candidates.map((c) => c.x);
-  let maxSignal = 1e-6;
-  for (const v of ySignal) if (v > maxSignal) maxSignal = v;
 
   for (let k = 0; k < K; k++) {
     const base = k * paramsPerPeak;
@@ -205,8 +391,12 @@ export function fitMultiPeaks(
     for (let k = 0; k < K; k++) {
       const base = k * paramsPerPeak;
       c[base] = Math.min(maxSignal * 2.5, Math.max(0, c[base]));
-      const maxShift = Math.max(dxAvg * 4, candidates[k].fwhm * 0.65);
-      c[base + 1] = Math.min(initCenters[k] + maxShift, Math.max(initCenters[k] - maxShift, c[base + 1]));
+      const shiftFactor = candidates[k].isManual ? 0.45 : 0.65;
+      const maxShift = Math.max(dxAvg * 3.5, candidates[k].fwhm * shiftFactor);
+      c[base + 1] = Math.min(
+        xMax,
+        Math.max(xMin, Math.min(initCenters[k] + maxShift, Math.max(initCenters[k] - maxShift, c[base + 1])))
+      );
       c[base + 2] = Math.min(xSpan * 0.35, Math.max(dxAvg * 1.1, c[base + 2]));
       if (paramsPerPeak === 4) {
         c[base + 3] = Math.min(1, Math.max(0, c[base + 3]));
@@ -240,18 +430,16 @@ export function fitMultiPeaks(
     return { residuals: res, sse };
   };
 
-  let { residuals, sse } = evalResiduals(params);
+  let { residuals: fitRes, sse } = evalResiduals(params);
   let damping = 1e-2;
-  const maxIter = 35;
+  const maxIter = 60;
 
   for (let iter = 0; iter < maxIter; iter++) {
-    // Build normal equations J^T J and J^T r via fast finite-difference Jacobian
     const JtJ: number[][] = Array.from({ length: totalParams }, () =>
       new Array<number>(totalParams).fill(0)
     );
     const Jtr = new Array<number>(totalParams).fill(0);
 
-    // Precompute columns of J (only non-zero near each peak, still O(m * totalParams) which is tiny)
     const Jcols: Float64Array[] = new Array(totalParams);
     for (let j = 0; j < totalParams; j++) {
       const col = new Float64Array(m);
@@ -287,7 +475,7 @@ export function fitMultiPeaks(
     for (let r = 0; r < totalParams; r++) {
       let jr = 0;
       const colR = Jcols[r];
-      for (let ii = 0; ii < m; ii++) jr += colR[ii] * residuals[ii];
+      for (let ii = 0; ii < m; ii++) jr += colR[ii] * fitRes[ii];
       Jtr[r] = jr;
 
       for (let c = r; c < totalParams; c++) {
@@ -300,7 +488,7 @@ export function fitMultiPeaks(
     }
 
     let accepted = false;
-    for (let trial = 0; trial < 5; trial++) {
+    for (let trial = 0; trial < 6; trial++) {
       const A = JtJ.map((row, i) => {
         const copy = [...row];
         copy[i] += damping * (Math.abs(copy[i]) + 1e-6);
@@ -313,11 +501,11 @@ export function fitMultiPeaks(
       if (nextEval.sse < sse) {
         const relImprove = (sse - nextEval.sse) / Math.max(1e-12, sse);
         params = nextParams;
-        residuals = nextEval.residuals;
+        fitRes = nextEval.residuals;
         sse = nextEval.sse;
         damping = Math.max(1e-7, damping * 0.35);
         accepted = true;
-        if (relImprove < 1e-6) iter = maxIter; // converged
+        if (relImprove < 1e-8) iter = maxIter; // tightly converged
         break;
       } else {
         damping = Math.min(1e6, damping * 5);
@@ -327,13 +515,17 @@ export function fitMultiPeaks(
   }
 
   // Reconstruct full-resolution component curves & total fitted curve
-  const componentCurves: number[][] = [];
   const fittedSignal = new Array<number>(n).fill(0);
-  const peaks: DetectedPeak[] = [];
-
   const wavelength = options.wavelengthNm ?? 0.15406;
   const scherrerK = options.scherrerK ?? 0.89;
   const lang = options.lang ?? 'zh';
+
+  interface RawFittedItem {
+    peak: Omit<DetectedPeak, 'id' | 'areaPercent' | 'r2Local'>;
+    componentCurve: number[];
+  }
+
+  const rawItems: RawFittedItem[] = [];
 
   for (let k = 0; k < K; k++) {
     const base = k * paramsPerPeak;
@@ -348,18 +540,8 @@ export function fitMultiPeaks(
       comp[i] = v + baseline[i];
       fittedSignal[i] += v;
     }
-    componentCurves.push(comp);
 
-    // Find baseline near peak center
-    let nearestIdx = 0;
-    let minDx = Infinity;
-    for (let i = 0; i < n; i++) {
-      const d = Math.abs(x[i] - center);
-      if (d < minDx) {
-        minDx = d;
-        nearestIdx = i;
-      }
-    }
+    const nearestIdx = findNearestIndex(x, center);
     const baseAtPeak = baseline[nearestIdx];
 
     let crystalliteSizeNm: number | undefined;
@@ -378,36 +560,39 @@ export function fitMultiPeaks(
       annotation = matchFtirGroup(center, lang);
     }
 
-    peaks.push({
-      id: k + 1,
-      center,
-      amplitude: amp,
-      height: baseAtPeak + amp,
-      baselineAtPeak: baseAtPeak,
-      fwhm,
-      area: singlePeakArea(amp, fwhm, eta, options.shape),
-      eta,
-      shape: options.shape,
-      crystalliteSizeNm,
-      dSpacingAngstrom,
-      annotation,
+    rawItems.push({
+      peak: {
+        center,
+        amplitude: amp,
+        height: baseAtPeak + amp,
+        baselineAtPeak: baseAtPeak,
+        fwhm,
+        area: singlePeakArea(amp, fwhm, eta, options.shape),
+        eta,
+        shape: options.shape,
+        isManual: Boolean(candidates[k].isManual),
+        crystalliteSizeNm,
+        dSpacingAngstrom,
+        annotation,
+      },
+      componentCurve: comp,
     });
   }
 
-  const fittedCurve = fittedSignal.map((v, i) => v + baseline[i]);
+  // Keep peaks & component curves strictly ordered by ascending center
+  rawItems.sort((a, b) => a.peak.center - b.peak.center);
 
-  // Global R^2 and RMSE on full series
-  let meanY = 0;
-  for (const v of yRaw) meanY += v;
-  meanY /= n;
-  let ssTot = 0;
-  let ssRes = 0;
-  for (let i = 0; i < n; i++) {
-    ssTot += (yRaw[i] - meanY) ** 2;
-    ssRes += (yRaw[i] - fittedCurve[i]) ** 2;
-  }
-  const r2 = ssTot < 1e-15 ? 1 : Math.max(0, 1 - ssRes / ssTot);
-  const rmse = Math.sqrt(ssRes / n);
+  const fittedCurve = fittedSignal.map((v, i) => v + baseline[i]);
+  const stats = computeResidualStats(yRaw, fittedCurve);
+
+  const totalPeakArea = rawItems.reduce((acc, item) => acc + item.peak.area, 0);
+  const peaks: DetectedPeak[] = rawItems.map((item, idx) => ({
+    ...item.peak,
+    id: idx + 1,
+    areaPercent: totalPeakArea > 1e-12 ? (item.peak.area / totalPeakArea) * 100 : 0,
+    r2Local: computeLocalR2(x, yRaw, fittedCurve, item.peak.center, item.peak.fwhm),
+  }));
+  const componentCurves = rawItems.map((item) => item.componentCurve);
 
   // XRD Crystallinity Index (%) = Sum(crystalline peak areas) / Total positive area above straight floor
   let crystallinityPercent: number | undefined;
@@ -425,10 +610,13 @@ export function fitMultiPeaks(
   return {
     peaks,
     fittedCurve,
+    residuals: stats.residuals,
     componentCurves,
     baselineCurve: [...baseline],
-    r2,
-    rmse,
+    r2: stats.r2,
+    rmse: stats.rmse,
+    residualStd: stats.residualStd,
+    maxAbsResidual: stats.maxAbsResidual,
     crystallinityPercent,
   };
 }

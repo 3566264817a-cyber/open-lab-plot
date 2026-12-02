@@ -191,12 +191,13 @@ function makeFtirSample(): DataSeries[] {
   ];
 }
 
-/** Sample 5: Multi-Annealing Temperature Stacked XRD Comparison (Waterfall demo!) */
+/** Sample 5: Multi-Annealing Temperature Stacked XRD Comparison (Waterfall & 2x2 Panel demo!) */
 function makeStackedXrdSample(): DataSeries[] {
   const temps = [
     { label: '未退火 (25 °C)', shift: 0, widthScale: 1.55, ampScale: 0.42, seed: 101 },
-    { label: '退火 80 °C · 30 min', shift: 0.05, widthScale: 1.15, ampScale: 0.74, seed: 202 },
-    { label: '退火 120 °C · 30 min', shift: 0.1, widthScale: 0.85, ampScale: 1.0, seed: 303 },
+    { label: '退火 80 °C · 30 min', shift: 0.05, widthScale: 1.15, ampScale: 0.72, seed: 202 },
+    { label: '退火 120 °C · 30 min', shift: 0.1, widthScale: 0.88, ampScale: 0.94, seed: 303 },
+    { label: '退火 160 °C · 30 min', shift: 0.14, widthScale: 0.72, ampScale: 1.12, seed: 404 },
   ];
 
   return temps.map((cfg, idx) => {
@@ -264,10 +265,10 @@ export const BUILTIN_SAMPLES: BuiltinSample[] = [
   {
     id: 'stack-xrd',
     mode: 'xy',
-    nameZh: '不同退火温度多曲线瀑布图',
-    nameEn: 'Multi-Curve Stacked Waterfall',
-    descZh: '演示三组实验数据错位堆叠对比，一秒出论文对比组图',
-    descEn: 'Compare 3 annealing conditions in publication waterfall layout',
+    nameZh: '不同退火温度多曲线对比',
+    nameEn: 'Multi-Curve Stack & 2×2 Panel',
+    descZh: '演示四组退火温度数据，一键切换瀑布堆叠或 (a)(b)(c)(d) 2×2 论文组图',
+    descEn: 'Compare 4 annealing temperatures in waterfall or (a)(b)(c)(d) 2×2 publication layout',
     series: makeStackedXrdSample(),
   },
 ];
