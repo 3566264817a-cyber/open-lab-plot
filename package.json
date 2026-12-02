@@ -1,0 +1,31 @@
+{
+  "name": "open-lab-plot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "科研画图神器·免费网页版 Origin：浏览器本地 3 秒出论文级矢量图、导师可编辑 PPT 和 Python 复现代码",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b --noEmit 2>nul || tsc --noEmit && vite build",
+    "build:ci": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "lucide-react": "^0.511.0",
+    "pptxgenjs": "^4.0.1",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.8",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^4.5.0",
+    "tailwindcss": "^4.1.8",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.2.4"
+  }
+}
